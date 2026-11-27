@@ -1,0 +1,74 @@
+SIMULADOR DE OPERAÇÕES LOGÍSTICAS — VERSÃO 4 (PARÂMETROS OFICIAIS ANTT)
+
+ARQUIVOS
+- simulador_logistico_tkinter.py : interface gráfica (Tkinter).
+- modelo_logistico.py            : modelo matemático, leitura das bases e análises (sem interface).
+- graficos.py                    : gráficos de impacto (usados pela interface e pelo gerador).
+- gerar_graficos_artigo.py       : salva as figuras do artigo em PNG (300 dpi) na pasta "figuras".
+- testes_modelo.py               : 18 testes automáticos de verificação do modelo.
+- 10-diesel-gnv.csv              : base de preços da ANP (outubro de 2026).
+- rntrc-veiculos.csv             : base de veículos RNTRC/ANTT.
+- requirements_tkinter.txt       : dependências Python.
+- INICIAR_SIMULADOR.bat / GERAR_GRAFICOS.bat / RODAR_TESTES.bat : atalhos para Windows.
+
+INSTALAÇÃO
+1. Instale Python 3.10 ou superior.
+2. Deixe todos os arquivos (incluindo os dois CSVs) na mesma pasta.
+3. Abra o terminal nessa pasta e execute:
+   pip install -r requirements_tkinter.txt
+
+EXECUÇÃO
+   python simulador_logistico_tkinter.py     (interface)
+   python gerar_graficos_artigo.py           (figuras do artigo)
+   python -m unittest testes_modelo -v       (testes)
+
+FUNCIONALIDADES
+- Visão geral, Dados ANP e Dados RNTRC: indicadores e gráficos calculados a partir dos CSVs.
+- Simulador: compara o cenário atual com um cenário-base (cartões com a variação % e gráfico).
+  "Definir como cenário-base" fixa um novo ponto de partida; "Exportar comparação" gera CSV.
+- Análise econômica (no Simulador): frete (R$/t) e outros custos (R$/km) geram receita, custo total,
+  resultado operacional e margem. O botão "Usar frete-referência ANTT" calcula o frete a partir do piso
+  mínimo da ANTT para a viagem cheia: (distância × CCD + CC) / capacidade. O resultado em vermelho indica prejuízo.
+- Análise de impacto: seis gráficos do cenário-base, com exportação em PNG (300 dpi):
+    1. Carga × custo (degraus do número inteiro de viagens)
+    2. Sensibilidade do custo a ±10% em cada parâmetro
+    3. Propagação: quais indicadores cada alteração atinge
+    4. Custo da mesma operação com o preço médio do diesel de cada UF
+    5. Carga × resultado operacional ("dente de serra" das viagens pouco ocupadas)
+    6. Sensibilidade do resultado a ±10% em cada parâmetro (inclui o frete)
+  e exportação da tabela de sensibilidade (−10%, −1%, +1%, +10%) em CSV.
+
+REGRAS DO MODELO
+viagens = teto(carga total / capacidade por caminhão)
+distância total = viagens × distância por viagem
+combustível (L) = distância total / consumo (km/L)
+custo = combustível (L) × preço do diesel (R$/L)
+receita = carga × frete (R$/t)
+custo total = custo com combustível + outros custos (R$/km) × distância total
+resultado operacional = receita − custo total ;  margem = resultado / receita
+frete de equilíbrio = custo total / carga
+
+CORREÇÕES EM RELAÇÃO À VERSÃO 1
+- Arredondamento: divisões como 2,1 / 0,7 resultavam em 4 viagens (erro de ponto flutuante). Corrigido.
+- "1.000" agora é lido como mil (antes era lido como 1). "2,5" e "2.5" continuam aceitos como 2,5.
+- Mensagens de erro em português indicando qual campo está errado.
+- O .bat chamava um arquivo com nome diferente do enviado. Nomes unificados.
+- Tração e implementos (reboques/semirreboques) agora são contados separadamente; o gráfico por UF usa só tração.
+- Preço inicial exibido com duas casas (7,35), não 7,347560362556173.
+- Evolução diária do preço considera só dias com 30 ou mais coletas (dias com poucas coletas geravam picos falsos).
+- O gráfico do simulador não mistura mais km e litros no mesmo eixo: mostra a variação % de cada indicador.
+- Código sem uso removido; modelo separado da interface para permitir testes.
+
+PRECAUÇÕES METODOLÓGICAS
+- Coeficientes do piso ANTT (carga geral, Tabela A, Portaria SUROC nº 22/2026, vigente desde 30/09/2026):
+  3 eixos CCD = 5,2177 R$/km e CC = 541,86 R$; 5 eixos CCD = 6,8284 e CC = 657,56 (modelo_logistico.py).
+- Consumo de referência da metodologia ANTT (FEALQ/ESALQ-LOG, 2019): 3 eixos 3,5 km/L; 5 eixos 2,4 km/L.
+- Com "outros custos" = 0, o resultado operacional é a margem sobre o combustível, e não o lucro líquido.
+- O preço de referência é a média simples dos registros válidos de Diesel S10 em R$/litro. Não é ponderada pelo volume vendido.
+- A base ANP fornecida cobre apenas outubro de 2026.
+- A base RNTRC contém quantidades agregadas; não informa a capacidade individual de cada caminhão.
+- Capacidade e consumo são parâmetros informados pelo usuário.
+- A distância por viagem deve incluir o retorno, quando houver. O programa não calcula rotas nem considera pedágios, trânsito, retorno vazio ou variação do consumo com o peso.
+
+OBSERVAÇÃO
+O Tkinter acompanha a instalação padrão do Python no Windows. Em algumas distribuições Linux, instale o pacote python3-tk.
